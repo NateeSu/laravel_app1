@@ -1,0 +1,50 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"         # เปิดเว็บด้วย http://localhost:8080
+    volumes:
+      - ./:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [php]
+    networks: [appnet]
+
+  php:
+    build:
+      context: .
+      dockerfile: ./docker/php/Dockerfile
+    volumes:
+      - ./:/var/www/html
+    depends_on: [db]
+    networks: [appnet]
+
+  # (เลือกใช้เมื่อทำงานกับ Vite dev server)
+  node:
+    build:
+      context: .
+      dockerfile: ./docker/node/Dockerfile
+    command: sh -c "npm install && npm run dev"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./:/var/www/html
+    networks: [appnet]
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: myapp
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: myapp
+      MYSQL_PASSWORD: myapp
+    ports:
+      - "3307:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+    networks: [appnet]
+
+networks:
+  appnet:
+
+volumes:
+  dbdata:
